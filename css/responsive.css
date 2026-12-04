@@ -53,14 +53,21 @@
   }
 
   .topbar-center {
-    order: 3;
+    order: 2;
     flex: 1 1 100%;
     max-width: none;
   }
 
   .topbar-right {
-    flex-wrap: wrap;
-    justify-content: flex-end;
+    order: 3;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+
+  #btn-install-app {
+    width: 36px;
+    padding: 0;
   }
 
   .brand-subtitle {
