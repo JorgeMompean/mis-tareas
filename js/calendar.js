@@ -16,9 +16,7 @@ export class CalendarController {
 
   init() {
     if (!window.FullCalendar) {
-      this.containerEl.innerHTML =
-        '<div class="empty-state-sm">No se pudo cargar FullCalendar. Verifica vendor/fullcalendar/index.global.min.js.</div>';
-      return;
+      throw new Error('No se pudo cargar FullCalendar. Verifica vendor/fullcalendar/index.global.min.js.');
     }
 
     const isMobile = window.innerWidth <= 640;

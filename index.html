@@ -21,6 +21,37 @@
   <link rel="stylesheet" href="./css/responsive.css" />
 </head>
 <body>
+  <div id="app-loader" class="app-loader" role="status" aria-live="polite">
+    <div class="app-loader-content">
+      <span class="app-loader-spinner" aria-hidden="true"></span>
+      <p id="app-loader-message">Cargando Mis Tareas…</p>
+      <button id="app-loader-retry" class="btn btn-primary hidden" type="button">Reintentar</button>
+    </div>
+  </div>
+
+  <script>
+    window.showAppLoaderError = (message) => {
+      const loader = document.getElementById('app-loader');
+      const status = document.getElementById('app-loader-message');
+      const retry = document.getElementById('app-loader-retry');
+      if (!loader || !status || !retry) return;
+      status.textContent = message;
+      loader.classList.add('app-loader-error');
+      loader.setAttribute('role', 'alert');
+      retry.classList.remove('hidden');
+    };
+
+    document.getElementById('app-loader-retry').addEventListener('click', () => {
+      window.location.reload();
+    });
+
+    window.addEventListener('error', (event) => {
+      if (event.target instanceof HTMLScriptElement) {
+        window.showAppLoaderError('No se pudo cargar un recurso JavaScript. Comprueba la conexión e inténtalo de nuevo.');
+      }
+    }, true);
+  </script>
+
   <div class="app-shell">
     <div data-partial="./partials/header.html"></div>
     <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>

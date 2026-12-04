@@ -34,6 +34,7 @@ function getDomRefs() {
   return {
   headerDateLabel: document.getElementById('header-date-label'),
   footerYear: document.getElementById('footer-year'),
+  appLoader: document.getElementById('app-loader'),
   btnInstallApp: document.getElementById('btn-install-app'),
   btnEnableNotifications: document.getElementById('btn-enable-notifications'),
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
@@ -1872,28 +1873,42 @@ function bindEvents() {
 }
 
 async function bootstrap() {
-  await loadPartials();
-  dom = getDomRefs();
-  bindEvents();
+  try {
+    await loadPartials();
+    dom = getDomRefs();
+    bindEvents();
 
-  calendarCtrl = new CalendarController(dom.calendarEl, store, {
-    onCreateFromRange: ({ startDate, endDate, allDay }) => {
-      openTaskModal({ startDate, endDate, allDay });
-    },
-    onEditTask: (taskId) => {
-      openTaskModal({ taskId });
-    },
-    onMoveOrResizeTask: async (task, patch) => {
-      await store.saveTask({ ...task, ...patch });
-      showToast('Fechas actualizadas', 'success');
-    },
+    calendarCtrl = new CalendarController(dom.calendarEl, store, {
+      onCreateFromRange: ({ startDate, endDate, allDay }) => {
+        openTaskModal({ startDate, endDate, allDay });
+      },
+      onEditTask: (taskId) => {
+        openTaskModal({ taskId });
+      },
+      onMoveOrResizeTask: async (task, patch) => {
+        await store.saveTask({ ...task, ...patch });
+        showToast('Fechas actualizadas', 'success');
+      },
+    });
+
+    calendarCtrl.init();
+    store.subscribe(() => renderAll());
+    await store.init();
+    syncBackgroundTaskSnapshot();
+    await handleNotificationLaunch();
+    await waitForWindowLoad();
+    dom.appLoader.classList.add('hidden');
+  } catch (err) {
+    console.error('No se pudo iniciar Mis Tareas:', err);
+    window.showAppLoaderError?.('No se pudo cargar la aplicación. Comprueba la conexión e inténtalo de nuevo.');
+  }
+}
+
+function waitForWindowLoad() {
+  if (document.readyState === 'complete') return Promise.resolve();
+  return new Promise((resolve) => {
+    window.addEventListener('load', resolve, { once: true });
   });
-
-  calendarCtrl.init();
-  store.subscribe(() => renderAll());
-  await store.init();
-  syncBackgroundTaskSnapshot();
-  await handleNotificationLaunch();
 }
 
 async function promptToInstall() {
