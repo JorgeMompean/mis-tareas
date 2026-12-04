@@ -118,8 +118,7 @@
   }
 
   .topbar .icon-btn,
-  .topbar .auth-pill,
-  .topbar .notification-test-btn {
+  .topbar .auth-pill {
     width: 30px;
     min-width: 30px;
     height: 30px;
@@ -128,12 +127,7 @@
     border-radius: 9px;
   }
 
-  .topbar .notification-test-btn span,
-  .topbar #btn-new-task span {
-    display: none;
-  }
-
-  .topbar #btn-new-task {
+  .cal-calendar-actions #btn-new-task {
     width: 30px;
     min-width: 30px;
     height: 30px;
@@ -202,6 +196,7 @@
 
   .cal-title-stack {
     flex-direction: column;
+    padding-right: 148px;
   }
 
   .cal-month-label {
@@ -215,10 +210,21 @@
     gap: 6px;
   }
 
-  .cal-nav-group {
+  .cal-calendar-actions {
     position: absolute;
     top: 8px;
     right: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cal-calendar-actions #btn-new-task span {
+    display: none;
+  }
+
+  .cal-nav-group {
+    position: static;
   }
 
   .cal-view-switcher {

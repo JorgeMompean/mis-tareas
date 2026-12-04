@@ -39,7 +39,6 @@ function getDomRefs() {
   topbar: document.querySelector('.topbar'),
   btnToggleSearch: document.getElementById('btn-toggle-search'),
   btnEnableNotifications: document.getElementById('btn-enable-notifications'),
-  btnTestNotification: document.getElementById('btn-test-notification'),
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   btnCloseSidebar: document.getElementById('btn-close-sidebar'),
   sidebar: document.getElementById('sidebar'),
@@ -335,38 +334,6 @@ async function enableDailySummary() {
   } catch (err) {
     console.error('No se pudo activar el resumen diario:', err);
     showToast('No se pudo activar el resumen: ' + err.message, 'error');
-  }
-}
-
-async function testNotification() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
-    showToast('Este navegador no admite notificaciones web.', 'info');
-    return;
-  }
-
-  try {
-    const permission =
-      Notification.permission === 'granted'
-        ? 'granted'
-        : await Notification.requestPermission();
-    if (permission !== 'granted') {
-      showToast('Permite las notificaciones en los ajustes del sitio para probarlas.', 'info');
-      return;
-    }
-
-    const registration = await navigator.serviceWorker.ready;
-    await registration.showNotification('Notificación de prueba', {
-      body: '¡Funciona! Mis Tareas puede mostrar notificaciones en este dispositivo.',
-      icon: new URL('./assets/icons/icon-192.png', window.location.href).href,
-      badge: new URL('./assets/icons/icon-192.png', window.location.href).href,
-      tag: `test-${Date.now()}`,
-      data: { url: window.location.href },
-      vibrate: [100, 50, 100],
-    });
-    showToast('Notificación de prueba enviada.', 'success');
-  } catch (err) {
-    console.error('No se pudo mostrar la notificación de prueba:', err);
-    showToast('No se pudo mostrar la notificación: ' + err.message, 'error');
   }
 }
 
@@ -1563,11 +1530,6 @@ function bindEvents() {
     dom.btnInstallApp.classList.remove('hidden');
   }
   dom.btnEnableNotifications.addEventListener('click', enableDailySummary);
-  dom.btnTestNotification.addEventListener('click', testNotification);
-  dom.btnTestNotification.classList.toggle(
-    'hidden',
-    !('Notification' in window) || !('serviceWorker' in navigator)
-  );
   dom.btnToggleSearch.addEventListener('click', () => {
     const isOpen = dom.topbar.classList.toggle('search-open');
     dom.btnToggleSearch.setAttribute('aria-expanded', String(isOpen));

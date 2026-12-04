@@ -13,10 +13,19 @@
         <h2 id="cal-month-label" class="cal-month-label"></h2>
       </div>
       <div class="cal-controls-group">
-        <div class="cal-nav-group">
-          <button type="button" id="cal-btn-prev" class="cal-ctrl-btn" aria-label="Mes o periodo anterior">&#8249;</button>
-          <button type="button" id="cal-btn-today" class="cal-ctrl-btn cal-ctrl-today">Hoy</button>
-          <button type="button" id="cal-btn-next" class="cal-ctrl-btn" aria-label="Mes o periodo siguiente">&#8250;</button>
+        <div class="cal-calendar-actions">
+          <button id="btn-new-task" class="btn btn-primary" type="button" aria-label="Nueva tarea" title="Nueva tarea">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span class="hide-xs">Nueva tarea</span>
+          </button>
+          <div class="cal-nav-group">
+            <button type="button" id="cal-btn-prev" class="cal-ctrl-btn" aria-label="Mes o periodo anterior">&#8249;</button>
+            <button type="button" id="cal-btn-today" class="cal-ctrl-btn cal-ctrl-today">Hoy</button>
+            <button type="button" id="cal-btn-next" class="cal-ctrl-btn" aria-label="Mes o periodo siguiente">&#8250;</button>
+          </div>
         </div>
         <div id="cal-view-switcher" class="cal-view-switcher" role="tablist" aria-label="Vista del calendario">
           <button type="button" class="cal-view-btn active" data-view="dayGridMonth">Mes</button>
