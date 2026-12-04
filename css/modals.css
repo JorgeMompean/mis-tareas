@@ -602,6 +602,27 @@
   border-left: 4px solid var(--accent);
 }
 
+.toast-message {
+  flex: 1;
+}
+
+.toast-action {
+  flex-shrink: 0;
+  padding: 3px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toast-action:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
 @keyframes toastIn {
   from {
     opacity: 0;

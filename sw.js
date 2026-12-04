@@ -1,4 +1,10 @@
 const CACHE_NAME = 'mis-tareas-shell-v1';
+const DAILY_SYNC_TAG = 'daily-task-summary';
+const DISMISSED_NOTIFICATIONS_URL = new URL(
+  'background/dismissed-notifications.json',
+  self.registration.scope
+);
+const TASK_SNAPSHOT_URL = new URL('background/task-snapshot.json', self.registration.scope);
 const APP_SHELL = [
   'index.html',
   'manifest.json',
@@ -54,6 +60,104 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data?.type !== 'TASKS_SNAPSHOT' || !Array.isArray(event.data.tasks)) return;
+
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.put(
+        TASK_SNAPSHOT_URL,
+        new Response(JSON.stringify(event.data.tasks), {
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+    )
+  );
+});
+
+self.addEventListener('push', (event) => {
+  event.waitUntil(
+    (async () => {
+      let payload = {};
+      if (event.data) {
+        try {
+          const decoded = event.data.json();
+          payload = decoded && typeof decoded === 'object' ? decoded : { body: String(decoded) };
+        } catch {
+          payload = { body: event.data.text() };
+        }
+      }
+
+      const taskId = payload.data?.taskId || payload.taskId || null;
+      const tag =
+        payload.data?.notificationId ||
+        payload.tag ||
+        (taskId ? `task-${taskId}` : `mis-tareas-${Date.now()}`);
+      if (await wasDismissedRecently(tag)) return;
+
+      await self.registration.showNotification(
+        payload.notification?.title || payload.title || 'Mis Tareas',
+        {
+          body: payload.notification?.body || payload.body || 'Tienes una nueva notificación.',
+          icon: new URL('assets/icons/icon-192.png', self.registration.scope).href,
+          badge: new URL('assets/icons/icon-192.png', self.registration.scope).href,
+          tag,
+          data: { tag, taskId },
+          vibrate: [200, 100, 200],
+          actions: taskId
+            ? [
+                { action: 'complete', title: 'Hecha' },
+                { action: 'open', title: 'Abrir' },
+              ]
+            : [{ action: 'open', title: 'Abrir' }],
+        }
+      );
+    })()
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  const data = event.notification.data || {};
+  event.notification.close();
+  event.waitUntil(
+    (async () => {
+      if (data.tag) await rememberDismissal(data.tag);
+      const completeTask = event.action === 'complete' && data.taskId;
+      const target = new URL('./', self.registration.scope);
+      if (data.taskId) {
+        target.searchParams.set(completeTask ? 'completeTaskId' : 'taskId', data.taskId);
+      }
+
+      const appBase = new URL('./', self.registration.scope);
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const appWindow = windows.find((client) => {
+        const clientUrl = new URL(client.url);
+        return (
+          clientUrl.origin === appBase.origin &&
+          clientUrl.pathname.startsWith(appBase.pathname)
+        );
+      });
+
+      if (appWindow) {
+        const navigatedWindow = await appWindow.navigate(target.href);
+        return (navigatedWindow || appWindow).focus();
+      }
+      return self.clients.openWindow(target.href);
+    })()
+  );
+});
+
+self.addEventListener('notificationclose', (event) => {
+  const tag = event.notification.data?.tag;
+  if (tag) event.waitUntil(rememberDismissal(tag));
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === DAILY_SYNC_TAG) {
+    event.waitUntil(showDailyTaskSummary());
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
@@ -88,3 +192,70 @@ self.addEventListener('fetch', (event) => {
     })()
   );
 });
+
+async function wasDismissedRecently(tag) {
+  const cache = await caches.open(CACHE_NAME);
+  const response = await cache.match(DISMISSED_NOTIFICATIONS_URL);
+  if (!response) return false;
+  const dismissed = await response.json();
+  return Date.now() - Number(dismissed[tag] || 0) < 24 * 60 * 60 * 1000;
+}
+
+async function rememberDismissal(tag) {
+  const cache = await caches.open(CACHE_NAME);
+  const response = await cache.match(DISMISSED_NOTIFICATIONS_URL);
+  const dismissed = response ? await response.json() : {};
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  const recent = Object.fromEntries(
+    Object.entries(dismissed).filter(([, timestamp]) => Number(timestamp) >= cutoff)
+  );
+  recent[tag] = Date.now();
+  const latest = Object.fromEntries(
+    Object.entries(recent)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 50)
+  );
+  await cache.put(
+    DISMISSED_NOTIFICATIONS_URL,
+    new Response(JSON.stringify(latest), {
+      headers: { 'Content-Type': 'application/json' },
+    })
+  );
+}
+
+async function showDailyTaskSummary() {
+  if (self.Notification.permission !== 'granted') return;
+
+  const cache = await caches.open(CACHE_NAME);
+  const response = await cache.match(TASK_SNAPSHOT_URL);
+  if (!response) return;
+  const tasks = await response.json();
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+  const pending = tasks.filter((task) => task.status !== 'completed');
+  const dueToday = pending.filter(
+    (task) =>
+      String(task.startDate).slice(0, 10) <= today &&
+      String(task.endDate || task.startDate).slice(0, 10) >= today
+  ).length;
+  const overdue = pending.filter(
+    (task) => String(task.endDate || task.startDate).slice(0, 10) < today
+  ).length;
+  const tag = `daily-summary-${today}`;
+  if (await wasDismissedRecently(tag)) return;
+
+  const details = [`${dueToday} ${dueToday === 1 ? 'tarea' : 'tareas'} para hoy`];
+  if (overdue > 0) details.push(`${overdue} atrasadas`);
+  await self.registration.showNotification('Resumen de Mis Tareas', {
+    body: details.join(' · '),
+    icon: new URL('assets/icons/icon-192.png', self.registration.scope).href,
+    badge: new URL('assets/icons/icon-192.png', self.registration.scope).href,
+    tag,
+    data: { tag },
+    vibrate: [200, 100, 200],
+  });
+}

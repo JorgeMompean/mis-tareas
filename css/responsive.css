@@ -58,6 +58,11 @@
     max-width: none;
   }
 
+  .topbar-right {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .brand-subtitle {
     display: none;
   }

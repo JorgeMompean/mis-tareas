@@ -20,13 +20,22 @@ const COLOR_PALETTE = [
   '#f59e0b', '#10b981', '#06b6d4', '#3b82f6',
   '#84cc16', '#f97316',
 ];
+const DAILY_SYNC_TAG = 'daily-task-summary';
 
 let dom = {};
+let deferredInstallPrompt = null;
+let lastDeletedTask = null;
+let undoDeleteTimer = null;
+let undoToastElement = null;
+let lastShakeAt = 0;
+let lastPostedTaskSnapshot = '';
 
 function getDomRefs() {
   return {
   headerDateLabel: document.getElementById('header-date-label'),
   footerYear: document.getElementById('footer-year'),
+  btnInstallApp: document.getElementById('btn-install-app'),
+  btnEnableNotifications: document.getElementById('btn-enable-notifications'),
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   btnCloseSidebar: document.getElementById('btn-close-sidebar'),
   sidebar: document.getElementById('sidebar'),
@@ -139,14 +148,190 @@ let activeConfirmResolver = null;
 /* =========================================================
    Helpers UI (Toasts, Modals, Drawer, Escape HTML)
    ========================================================= */
-function showToast(message, type = 'info') {
+function showToast(message, type = 'info', action = null) {
   const el = document.createElement('div');
   el.className = `toast toast-${type}`;
-  el.textContent = message;
+  const text = document.createElement('span');
+  text.className = 'toast-message';
+  text.textContent = message;
+  el.appendChild(text);
+
+  if (action) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'toast-action';
+    button.textContent = action.label;
+    button.addEventListener('click', () => {
+      el.remove();
+      action.onClick();
+    });
+    el.appendChild(button);
+  }
+
   dom.toastContainer.appendChild(el);
   setTimeout(() => {
     el.remove();
-  }, 3400);
+  }, action ? 8000 : 3400);
+  return el;
+}
+
+function vibrateDevice(pattern = 40) {
+  if (typeof navigator.vibrate === 'function') {
+    navigator.vibrate(pattern);
+  }
+}
+
+function isStandaloneDisplay() {
+  return Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone);
+}
+
+async function undoLastDeletedTask(expectedDeletion = null) {
+  const deleted = lastDeletedTask;
+  if (expectedDeletion && deleted !== expectedDeletion) return;
+  if (!deleted || Date.now() > deleted.expiresAt) {
+    lastDeletedTask = null;
+    undoToastElement?.remove();
+    undoToastElement = null;
+    return;
+  }
+
+  lastDeletedTask = null;
+  clearTimeout(undoDeleteTimer);
+  undoToastElement?.remove();
+  undoToastElement = null;
+  try {
+    await store.restoreTask(deleted.task);
+    vibrateDevice([35, 30, 35]);
+    showToast('Tarea restaurada', 'success');
+  } catch (err) {
+    lastDeletedTask = deleted;
+    undoDeleteTimer = setTimeout(() => {
+      if (lastDeletedTask === deleted) lastDeletedTask = null;
+    }, Math.max(0, deleted.expiresAt - Date.now()));
+    undoToastElement = showToast('No se pudo restaurar: ' + err.message, 'error', {
+      label: 'Reintentar',
+      onClick: () => undoLastDeletedTask(deleted),
+    });
+  }
+}
+
+async function deleteTaskWithUndo(task) {
+  await store.deleteTask(task.id);
+  clearTimeout(undoDeleteTimer);
+  undoToastElement?.remove();
+  lastDeletedTask = {
+    task: { ...task, checklist: (task.checklist || []).map((item) => ({ ...item })) },
+    expiresAt: Date.now() + 8000,
+  };
+  const deleted = lastDeletedTask;
+  undoDeleteTimer = setTimeout(() => {
+    if (lastDeletedTask === deleted) lastDeletedTask = null;
+  }, 8000);
+  vibrateDevice([45, 35, 45]);
+  undoToastElement = showToast('Tarea eliminada', 'info', {
+    label: 'Deshacer',
+    onClick: () => undoLastDeletedTask(deleted),
+  });
+}
+
+async function completeTaskFromSwipe(task) {
+  const currentTask = store.tasks.find((item) => item.id === task.id);
+  if (!currentTask || currentTask.status === 'completed') return;
+
+  try {
+    await store.saveTask({ ...currentTask, status: 'completed' });
+    vibrateDevice(35);
+    showToast('Tarea completada', 'success');
+  } catch (err) {
+    showToast('Error al completar tarea: ' + err.message, 'error');
+  }
+}
+
+function handleDeviceMotion(event) {
+  if (!lastDeletedTask || Date.now() - lastShakeAt < 1600) return;
+
+  const acceleration = event.acceleration;
+  const magnitude =
+    acceleration && [acceleration.x, acceleration.y, acceleration.z].every(Number.isFinite)
+      ? Math.hypot(acceleration.x, acceleration.y, acceleration.z)
+      : null;
+  if (magnitude === null || magnitude < 16) return;
+
+  lastShakeAt = Date.now();
+  void undoLastDeletedTask();
+}
+
+function syncBackgroundTaskSnapshot() {
+  const controller = navigator.serviceWorker?.controller;
+  if (!controller) return;
+
+  const tasks = store.tasks.map(({ status, startDate, endDate }) => ({
+    status,
+    startDate,
+    endDate,
+  }));
+  const snapshot = JSON.stringify(tasks);
+  if (snapshot === lastPostedTaskSnapshot) return;
+
+  lastPostedTaskSnapshot = snapshot;
+  controller.postMessage({ type: 'TASKS_SNAPSHOT', tasks });
+}
+
+async function updateNotificationButton() {
+  const button = dom.btnEnableNotifications;
+  if (!button || !('Notification' in window) || !('serviceWorker' in navigator)) {
+    button?.classList.add('hidden');
+    return;
+  }
+
+  if (Notification.permission !== 'granted') {
+    button.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    if (!registration.periodicSync) {
+      button.classList.add('hidden');
+      return;
+    }
+    const tags = await registration.periodicSync.getTags();
+    button.classList.toggle('hidden', tags.includes(DAILY_SYNC_TAG));
+  } catch (err) {
+    console.error('No se pudo comprobar el resumen periódico:', err);
+    button.classList.add('hidden');
+  }
+}
+
+async function enableDailySummary() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) return;
+
+  try {
+    const permission =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+    if (permission !== 'granted') {
+      showToast('Permite las notificaciones en los ajustes del sitio para activar el resumen.', 'info');
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    if (!registration.periodicSync) {
+      showToast('Este navegador no admite el resumen periódico en segundo plano.', 'info');
+      await updateNotificationButton();
+      return;
+    }
+
+    await registration.periodicSync.register(DAILY_SYNC_TAG, {
+      minInterval: 24 * 60 * 60 * 1000,
+    });
+    showToast('Resumen diario activado. El navegador decide cuándo mostrarlo.', 'success');
+    await updateNotificationButton();
+  } catch (err) {
+    console.error('No se pudo activar el resumen diario:', err);
+    showToast('No se pudo activar el resumen: ' + err.message, 'error');
+  }
 }
 
 function openModal(id) {
@@ -244,6 +429,7 @@ function renderAll() {
 
   const filteredTasks = store.getFilteredTasks();
   renderSidebarTaskList(filteredTasks);
+  syncBackgroundTaskSnapshot();
   if (calendarCtrl) {
     calendarCtrl.refresh(filteredTasks);
   }
@@ -582,7 +768,47 @@ function renderSidebarTaskList(tasks) {
     body.append(title, meta);
     card.append(check, body);
 
+    let pointerStart = null;
+    let suppressCardClick = false;
+    card.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' || event.button !== 0) return;
+      if (event.target.closest?.('input, button, select, a')) return;
+      pointerStart = { x: event.clientX, y: event.clientY };
+    });
+    card.addEventListener('pointermove', (event) => {
+      if (!pointerStart) return;
+      const deltaX = event.clientX - pointerStart.x;
+      const deltaY = event.clientY - pointerStart.y;
+      if (Math.abs(deltaX) < 8 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+      event.preventDefault();
+      card.style.transform = `translateX(${Math.max(-80, Math.min(80, deltaX * 0.35))}px)`;
+    });
+    card.addEventListener('pointerup', (event) => {
+      if (!pointerStart) return;
+      const deltaX = event.clientX - pointerStart.x;
+      const deltaY = event.clientY - pointerStart.y;
+      pointerStart = null;
+      card.style.transform = '';
+      if (Math.abs(deltaX) < 72 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.2) return;
+
+      suppressCardClick = true;
+      setTimeout(() => {
+        suppressCardClick = false;
+      }, 0);
+      if (deltaX > 0) {
+        void completeTaskFromSwipe(task);
+      } else {
+        void deleteTaskWithUndo(task).catch((err) => {
+          showToast('Error al eliminar tarea: ' + err.message, 'error');
+        });
+      }
+    });
+    card.addEventListener('pointercancel', () => {
+      pointerStart = null;
+      card.style.transform = '';
+    });
     card.addEventListener('click', () => {
+      if (suppressCardClick) return;
       if (calendarCtrl) calendarCtrl.gotoDate(task.startDate);
       openTaskModal({ taskId: task.id });
       if (window.innerWidth <= 960) closeSidebar();
@@ -1296,6 +1522,20 @@ function bindEvents() {
     isMobile ? 'Abrir panel de categorías y filtros' : 'Ocultar panel de categorías y filtros'
   );
 
+  dom.btnInstallApp.addEventListener('click', promptToInstall);
+  if (deferredInstallPrompt && !isStandaloneDisplay()) {
+    dom.btnInstallApp.classList.remove('hidden');
+  }
+  dom.btnEnableNotifications.addEventListener('click', enableDailySummary);
+  void updateNotificationButton();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      lastPostedTaskSnapshot = '';
+      syncBackgroundTaskSnapshot();
+    });
+  }
+  window.addEventListener('devicemotion', handleDeviceMotion);
+
   // Sidebar drawer on smaller screens and collapsible panel on desktop
   dom.btnToggleSidebar.addEventListener('click', toggleSidebar);
   dom.btnCloseSidebar.addEventListener('click', closeSidebar);
@@ -1397,15 +1637,14 @@ function bindEvents() {
     const task = store.tasks.find((t) => t.id === id);
     const ok = await openConfirmModal({
       title: 'Eliminar tarea',
-      message: `¿Seguro que quieres eliminar "${task?.title || 'esta tarea'}"? Esta acción no se puede deshacer.`,
+      message: `¿Seguro que quieres eliminar "${task?.title || 'esta tarea'}"? Podrás deshacerlo durante unos segundos.`,
       confirmText: 'Eliminar',
       danger: true,
     });
     if (!ok) return;
     try {
-      await store.deleteTask(id);
+      if (task) await deleteTaskWithUndo(task);
       closeModal('task-modal');
-      showToast('Tarea eliminada', 'info');
     } catch (err) {
       showToast('Error al eliminar: ' + err.message, 'error');
     }
@@ -1505,15 +1744,14 @@ function bindEvents() {
     const task = store.tasks.find((t) => t.id === id);
     const ok = await openConfirmModal({
       title: 'Eliminar tarea',
-      message: `¿Seguro que quieres eliminar "${task?.title || 'esta tarea'}"? Esta acción no se puede deshacer.`,
+      message: `¿Seguro que quieres eliminar "${task?.title || 'esta tarea'}"? Podrás deshacerlo durante unos segundos.`,
       confirmText: 'Eliminar',
       danger: true,
     });
     if (!ok) return;
     try {
-      await store.deleteTask(id);
+      if (task) await deleteTaskWithUndo(task);
       closeModal('task-modal');
-      showToast('Tarea eliminada', 'info');
     } catch (err) {
       showToast('Error al eliminar: ' + err.message, 'error');
     }
@@ -1654,7 +1892,76 @@ async function bootstrap() {
   calendarCtrl.init();
   store.subscribe(() => renderAll());
   await store.init();
+  syncBackgroundTaskSnapshot();
+  await handleNotificationLaunch();
 }
+
+async function promptToInstall() {
+  if (!deferredInstallPrompt) return;
+  const prompt = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  dom.btnInstallApp.classList.add('hidden');
+
+  try {
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'dismissed') {
+      showToast('Puedes instalar la aplicación más tarde desde el menú del navegador.', 'info');
+    }
+  } catch (err) {
+    console.error('No se pudo iniciar la instalación de la PWA:', err);
+    showToast('No se pudo iniciar la instalación: ' + err.message, 'error');
+  }
+}
+
+async function handleNotificationLaunch() {
+  const url = new URL(window.location.href);
+  const taskId = url.searchParams.get('taskId');
+  const completeTaskId = url.searchParams.get('completeTaskId');
+  if (!taskId && !completeTaskId) return;
+
+  url.searchParams.delete('taskId');
+  url.searchParams.delete('completeTaskId');
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${url.pathname}${url.search}${url.hash}`
+  );
+
+  const targetId = completeTaskId || taskId;
+  const task = store.tasks.find((item) => item.id === targetId);
+  if (!task) {
+    showToast('No se encontró la tarea de la notificación.', 'error');
+    return;
+  }
+
+  if (completeTaskId) {
+    if (task.status !== 'completed') {
+      try {
+        await store.saveTask({ ...task, status: 'completed' });
+        showToast('Tarea completada desde la notificación', 'success');
+      } catch (err) {
+        showToast('No se pudo completar la tarea: ' + err.message, 'error');
+      }
+    }
+    return;
+  }
+
+  openTaskModal({ taskId });
+}
+
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (dom.btnInstallApp && !isStandaloneDisplay()) dom.btnInstallApp.classList.remove('hidden');
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  dom.btnInstallApp?.classList.add('hidden');
+  vibrateDevice([50, 30, 70]);
+  showToast('¡Bienvenido! Mis Tareas ya está instalada.', 'success');
+});
 
 bootstrap();
 

@@ -32,6 +32,24 @@ La aplicación incluye un manifiesto y un service worker para poder instalarla y
 
 El service worker guarda los archivos de la aplicación para que pueda abrirse sin conexión; la sincronización con Firebase sí necesita Internet. Cuando publiques cambios, la aplicación instalada descargará los recursos nuevos al volver a abrirla con conexión.
 
+### Gestos y avisos
+
+- En las tarjetas, desliza a la derecha para completar una tarea o a la izquierda para eliminarla. El borrado ofrece **Deshacer** durante unos segundos. Agitar el teléfono deshace el último borrado disponible; vibración y acelerómetro dependen del soporte del dispositivo.
+- El botón **Instalar app** aparece solo en navegadores que ofrecen el evento de instalación de PWA.
+- El botón de campana solicita permiso y, si el navegador lo permite, programa un resumen diario en segundo plano. `periodicsync` es una función experimental: el sistema decide cuándo ejecutarla y el resumen usa la última copia de tareas guardada en ese dispositivo.
+- El service worker procesa eventos `push`, abre la tarea al tocar el aviso y permite completarla con **Hecha**. Los avisos descartados se recuerdan localmente por 24 horas.
+
+Para recibir notificaciones remotas de Firebase Cloud Messaging aún hay que habilitar Web Push, configurar la clave pública VAPID en el cliente y desplegar un emisor seguro (por ejemplo, una Cloud Function) que envíe los mensajes. Este repositorio no incluye ese emisor; nunca guardes claves privadas de cuentas de servicio en el frontend. El resumen periódico no necesita FCM.
+
+El handler del service worker acepta avisos con `notification.title`, `notification.body` y un `data.taskId` opcional para abrir/completar esa tarea:
+
+```json
+{
+  "notification": { "title": "Mis Tareas", "body": "Hay una tarea pendiente" },
+  "data": { "taskId": "id-de-tarea", "notificationId": "aviso-123" }
+}
+```
+
 ## Conectar Firebase y desplegar en GitHub Pages
 
 1. En [Firebase Console](https://console.firebase.google.com/), crea o abre tu proyecto y registra una **App Web**.

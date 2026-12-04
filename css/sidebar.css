@@ -285,6 +285,7 @@
   border-left-width: 4px;
   cursor: pointer;
   transition: transform 0.12s, background-color 0.15s, border-color 0.15s;
+  touch-action: pan-y;
 }
 
 .task-item-card:hover {

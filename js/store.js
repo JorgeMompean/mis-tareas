@@ -376,6 +376,22 @@ class TaskStore {
     }
   }
 
+  async restoreTask(task) {
+    const restored = { ...task, updatedAt: Date.now() };
+    if (this._isCloudActive()) {
+      const { doc, setDoc } = this._fb.firestoreMod;
+      await setDoc(doc(this._fb.db, 'users', this.user.uid, 'tasks', restored.id), restored);
+    } else {
+      if (!this.tasks.some((existing) => existing.id === restored.id)) {
+        this.tasks = [...this.tasks, restored];
+      }
+      this._saveLocalTasks();
+      localStorage.setItem(LOCAL_DIRTY_KEY, '1');
+      this._notify();
+    }
+    return restored;
+  }
+
   async toggleTaskCompleted(taskId) {
     const task = this.tasks.find((t) => t.id === taskId);
     if (!task) return;
