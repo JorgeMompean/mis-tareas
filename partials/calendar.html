@@ -1,0 +1,31 @@
+<main class="main-content">
+  <div id="calendar-toolbar-bar" class="calendar-toolbar-bar">
+    <div id="active-filter-pills" class="active-filter-pills"></div>
+    <div class="calendar-hint hide-sm">
+      <span>Tip: Arrastra sobre los días para crear una tarea o mueve/redimensiona las existentes</span>
+    </div>
+  </div>
+
+  <div class="calendar-card">
+    <div class="calendar-custom-header">
+      <div class="cal-title-stack">
+        <span id="cal-year-label" class="cal-year-label"></span>
+        <h2 id="cal-month-label" class="cal-month-label"></h2>
+      </div>
+      <div class="cal-controls-group">
+        <div class="cal-nav-group">
+          <button type="button" id="cal-btn-prev" class="cal-ctrl-btn" aria-label="Mes o periodo anterior">&#8249;</button>
+          <button type="button" id="cal-btn-today" class="cal-ctrl-btn cal-ctrl-today">Hoy</button>
+          <button type="button" id="cal-btn-next" class="cal-ctrl-btn" aria-label="Mes o periodo siguiente">&#8250;</button>
+        </div>
+        <div id="cal-view-switcher" class="cal-view-switcher" role="tablist" aria-label="Vista del calendario">
+          <button type="button" class="cal-view-btn active" data-view="dayGridMonth">Mes</button>
+          <button type="button" class="cal-view-btn" data-view="timeGridWeek">Semana</button>
+          <button type="button" class="cal-view-btn" data-view="timeGridDay">Día</button>
+          <button type="button" class="cal-view-btn" data-view="listMonth">Agenda</button>
+        </div>
+      </div>
+    </div>
+    <div id="calendar"></div>
+  </div>
+</main>

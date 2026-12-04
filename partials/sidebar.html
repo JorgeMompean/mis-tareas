@@ -1,0 +1,66 @@
+<aside id="sidebar" class="sidebar" aria-label="Panel de filtros, categorías y lista de tareas">
+  <div class="sidebar-mobile-header mobile-only">
+    <span>Panel de control</span>
+    <button id="btn-close-sidebar" class="icon-btn" aria-label="Cerrar panel">&times;</button>
+  </div>
+
+  <!-- Vistas rápidas -->
+  <section class="sidebar-section">
+    <div class="section-header">
+      <h2>Vistas rápidas</h2>
+    </div>
+    <div class="quick-filters" id="quick-filters">
+      <button class="filter-chip active" data-filter="all">
+        <span>Todas</span>
+        <span class="badge" id="count-all">0</span>
+      </button>
+      <button class="filter-chip" data-filter="today">
+        <span>Hoy</span>
+        <span class="badge" id="count-today">0</span>
+      </button>
+      <button class="filter-chip" data-filter="active">
+        <span>Activas</span>
+        <span class="badge" id="count-active">0</span>
+      </button>
+      <button class="filter-chip" data-filter="overdue">
+        <span>Atrasadas</span>
+        <span class="badge badge-danger" id="count-overdue">0</span>
+      </button>
+      <button class="filter-chip" data-filter="completed">
+        <span>Completadas</span>
+        <span class="badge badge-success" id="count-completed">0</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Categorías y Subcategorías -->
+  <section class="sidebar-section">
+    <div class="section-header">
+      <h2>Categorías</h2>
+      <div class="section-actions">
+        <button id="btn-clear-cat-filter" class="text-btn hidden">Ver todas</button>
+        <button id="btn-new-category" class="icon-btn-sm" title="Nueva categoría principal" aria-label="Nueva categoría">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <ul id="categories-tree" class="categories-tree"></ul>
+  </section>
+
+  <!-- Lista de tareas filtradas -->
+  <section class="sidebar-section sidebar-tasks-section">
+    <div class="section-header">
+      <h2 id="sidebar-tasks-title">Tareas filtradas</h2>
+      <select id="priority-filter" class="mini-select" aria-label="Filtrar por prioridad">
+        <option value="all">Prioridad: Todas</option>
+        <option value="high">Alta</option>
+        <option value="medium">Media</option>
+        <option value="low">Baja</option>
+      </select>
+    </div>
+    <div id="sidebar-task-list" class="sidebar-task-list"></div>
+  </section>
+</aside>

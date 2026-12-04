@@ -1,0 +1,143 @@
+/* =========================================================
+   Tokens de Tema (Modo Oscuro por defecto + Modo Claro)
+   ========================================================= */
+
+:root {
+  /* Dark Mode (Default) */
+  --bg-app: #0b0f19;
+  --bg-surface: #121826;
+  --bg-surface-2: #182032;
+  --bg-surface-hover: #1f2940;
+  --bg-elevated: #161d2d;
+  --border-color: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.25);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-soft: rgba(99, 102, 241, 0.16);
+
+  --success: #10b981;
+  --success-soft: rgba(16, 185, 129, 0.15);
+  --warning: #f59e0b;
+  --warning-soft: rgba(245, 158, 11, 0.15);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.15);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+
+  --radius-sm: 4px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(148, 163, 184, 0.24);
+  --scrollbar-thumb-hover: rgba(99, 102, 241, 0.72);
+
+  --topbar-height: 62px;
+  --sidebar-width: 320px;
+
+  /* FullCalendar overrides */
+  --fc-border-color: rgba(148, 163, 184, 0.14);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgba(148, 163, 184, 0.06);
+  --fc-list-event-hover-bg-color: rgba(99, 102, 241, 0.12);
+  --fc-today-bg-color: rgba(99, 102, 241, 0.1);
+  --fc-highlight-color: rgba(99, 102, 241, 0.18);
+  --fc-button-bg-color: #182032;
+  --fc-button-border-color: rgba(148, 163, 184, 0.2);
+  --fc-button-text-color: #e2e8f0;
+  --fc-button-hover-bg-color: #232d45;
+  --fc-button-hover-border-color: rgba(148, 163, 184, 0.35);
+  --fc-button-active-bg-color: #6366f1;
+  --fc-button-active-border-color: #6366f1;
+}
+
+[data-theme="light"] {
+  --bg-app: #f3f5f9;
+  --bg-surface: #ffffff;
+  --bg-surface-2: #f8fafc;
+  --bg-surface-hover: #eef2f6;
+  --bg-elevated: #ffffff;
+  --border-color: rgba(15, 23, 42, 0.1);
+  --border-strong: rgba(15, 23, 42, 0.18);
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: rgba(79, 70, 229, 0.1);
+
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 18px 44px rgba(15, 23, 42, 0.18);
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(15, 23, 42, 0.2);
+  --scrollbar-thumb-hover: rgba(79, 70, 229, 0.75);
+
+  --fc-border-color: rgba(15, 23, 42, 0.1);
+  --fc-neutral-bg-color: rgba(15, 23, 42, 0.04);
+  --fc-list-event-hover-bg-color: rgba(79, 70, 229, 0.08);
+  --fc-today-bg-color: rgba(79, 70, 229, 0.08);
+  --fc-highlight-color: rgba(79, 70, 229, 0.14);
+  --fc-button-bg-color: #f8fafc;
+  --fc-button-border-color: rgba(15, 23, 42, 0.15);
+  --fc-button-text-color: #1e293b;
+  --fc-button-hover-bg-color: #e2e8f0;
+  --fc-button-hover-border-color: rgba(15, 23, 42, 0.25);
+  --fc-button-active-bg-color: #4f46e5;
+  --fc-button-active-border-color: #4f46e5;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--bg-app);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+.hidden {
+  display: none !important;
+}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0f19" />
+  <title>Mis Tareas — Calendario y Categorías</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236366f1'/%3E%3Cpath d='M18 33l9 9 19-20' stroke='%23ffffff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E" />
+
+  <!-- Hojas de estilo modulares -->
+  <link rel="stylesheet" href="./css/tokens.css" />
+  <link rel="stylesheet" href="./css/layout.css" />
+  <link rel="stylesheet" href="./css/sidebar.css" />
+  <link rel="stylesheet" href="./css/calendar.css" />
+  <link rel="stylesheet" href="./css/modals.css" />
+  <link rel="stylesheet" href="./css/responsive.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div data-partial="./partials/header.html"></div>
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <div class="workspace">
+      <div data-partial="./partials/sidebar.html"></div>
+      <div data-partial="./partials/calendar.html"></div>
+    </div>
+  </div>
+
+  <!-- Modales -->
+  <div data-partial="./partials/task-modal.html"></div>
+  <div data-partial="./partials/category-modal.html"></div>
+  <div data-partial="./partials/auth-modal.html"></div>
+  <div data-partial="./partials/confirm-modal.html"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- FullCalendar Global Bundle -->
+  <script src="./vendor/fullcalendar/index.global.min.js"></script>
+  <script src="./vendor/fullcalendar/es.global.min.js"></script>
+  <!-- App Entry Point -->
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

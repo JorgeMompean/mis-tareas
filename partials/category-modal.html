@@ -1,0 +1,61 @@
+<div id="category-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="category-modal-title">
+  <div class="modal-overlay" data-close-modal="category-modal"></div>
+  <div class="modal-dialog">
+    <div class="modal-header">
+      <h3 id="category-modal-title">Nueva categoría</h3>
+      <button class="icon-btn" data-close-modal="category-modal" aria-label="Cerrar modal">&times;</button>
+    </div>
+    <form id="category-form" class="modal-body">
+      <input type="hidden" id="cat-id" />
+      <input type="hidden" id="cat-icon" value="folder" />
+
+      <div class="form-row two-cols">
+        <div class="form-group">
+          <label for="cat-name">Nombre de la categoría *</label>
+          <input id="cat-name" type="text" required maxlength="40" placeholder="Ej. Trabajo, Casa, Proyectos..." />
+        </div>
+        <div class="form-group">
+          <label for="cat-icon-trigger">Icono</label>
+          <div id="cat-icon-select" class="icon-select">
+            <button type="button" id="cat-icon-trigger" class="icon-select-trigger" aria-haspopup="listbox" aria-expanded="false">
+              <span id="cat-icon-trigger-preview" class="icon-select-value"></span>
+              <span class="icon-select-chevron">&#9662;</span>
+            </button>
+            <div id="cat-icon-dropdown" class="icon-select-dropdown hidden">
+              <input id="cat-icon-search" type="search" class="icon-select-search" placeholder="Buscar icono..." autocomplete="off" />
+              <div id="cat-icon-picker" class="icon-picker-list" role="listbox" aria-label="Elegir icono de categoría"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Color</label>
+        <div class="color-picker-row">
+          <div id="cat-color-swatches" class="color-swatches"></div>
+          <input id="cat-color" type="color" value="#6366f1" aria-label="Color personalizado" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Subcategorías</label>
+        <div class="checklist-adder">
+          <input id="new-subcat-name" type="text" maxlength="40" placeholder="Nombre de nueva subcategoría..." />
+          <input id="new-subcat-color" type="color" value="#6366f1" title="Color de subcategoría (opcional)" />
+          <button type="button" id="btn-add-subcat" class="btn btn-ghost btn-sm">+</button>
+        </div>
+        <ul id="cat-subcategories-list" class="subcategories-editor-list"></ul>
+      </div>
+
+      <div id="cat-form-error" class="form-error hidden"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-delete-category" class="btn btn-danger hidden">Eliminar</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="category-modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar categoría</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

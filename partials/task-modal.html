@@ -1,0 +1,129 @@
+<div id="task-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+  <div class="modal-overlay" data-close-modal="task-modal"></div>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-header">
+      <h3 id="task-modal-title">Nueva tarea</h3>
+      <button class="icon-btn" data-close-modal="task-modal" aria-label="Cerrar modal">&times;</button>
+    </div>
+
+    <!-- Modo Previsualización de Tarea -->
+    <div id="task-preview" class="modal-body hidden">
+      <div class="preview-header-block">
+        <div id="preview-badges" class="preview-badges"></div>
+        <h4 id="preview-title" class="preview-title"></h4>
+        <div id="preview-dates" class="preview-dates"></div>
+      </div>
+
+      <div id="preview-description-wrap" class="preview-section hidden">
+        <span class="preview-label">Notas / Descripción</span>
+        <p id="preview-description" class="preview-description"></p>
+      </div>
+
+      <div id="preview-checklist-wrap" class="preview-section hidden">
+        <span class="preview-label">Checklist / Subpasos</span>
+        <ul id="preview-checklist" class="task-checklist"></ul>
+      </div>
+
+      <div class="modal-footer">
+        <div class="preview-footer-left">
+          <button type="button" id="btn-preview-toggle-status" class="btn btn-ghost btn-sm">Marcar completada</button>
+          <button type="button" id="btn-preview-delete" class="btn btn-danger btn-sm">Eliminar</button>
+        </div>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-modal="task-modal">Cerrar</button>
+          <button type="button" id="btn-preview-edit" class="btn btn-primary">✎ Editar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modo Edición / Creación de Tarea -->
+    <form id="task-form" class="modal-body">
+      <input type="hidden" id="task-id" />
+
+      <div class="form-group">
+        <label for="task-title">Título *</label>
+        <input id="task-title" type="text" required maxlength="140" placeholder="Ej. Entregar informe trimestral" />
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-group">
+          <label for="task-category">Categoría principal *</label>
+          <div class="input-with-action">
+            <select id="task-category" required></select>
+            <button type="button" id="btn-inline-new-cat" class="btn btn-ghost btn-sm" title="Crear categoría">+ Cat</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="task-subcategory">Subcategoría</label>
+          <div class="input-with-action">
+            <select id="task-subcategory">
+              <option value="">Sin subcategoría</option>
+            </select>
+            <button type="button" id="btn-inline-new-subcat" class="btn btn-ghost btn-sm" title="Crear subcategoría en la categoría actual">+ Sub</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group inline-toggle-row">
+        <label class="switch-label" for="task-allday">
+          <input type="checkbox" id="task-allday" checked />
+          <span>Todo el día (mostrar por fechas completas)</span>
+        </label>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-group">
+          <label for="task-start">Fecha de inicio *</label>
+          <input id="task-start" type="date" required />
+        </div>
+        <div class="form-group">
+          <label for="task-end">Fecha final *</label>
+          <input id="task-end" type="date" required />
+        </div>
+      </div>
+
+      <div class="form-row two-cols">
+        <div class="form-group">
+          <label for="task-priority">Prioridad</label>
+          <select id="task-priority">
+            <option value="low">Baja</option>
+            <option value="medium" selected>Media</option>
+            <option value="high">Alta</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="task-status">Estado</label>
+          <select id="task-status">
+            <option value="pending">Pendiente</option>
+            <option value="in_progress">En curso</option>
+            <option value="completed">Completada</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="task-description">Notas / Descripción</label>
+        <textarea id="task-description" rows="3" placeholder="Detalles, enlaces o recordatorios..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Checklist / Subpasos</label>
+        <div class="checklist-adder">
+          <input id="checklist-new-item" type="text" placeholder="Añadir un subpaso y pulsar +" />
+          <button type="button" id="btn-add-checklist-item" class="btn btn-ghost btn-sm">+</button>
+        </div>
+        <ul id="task-checklist" class="task-checklist"></ul>
+      </div>
+
+      <div id="task-form-error" class="form-error hidden"></div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-delete-task" class="btn btn-danger hidden">Eliminar</button>
+        <div class="modal-footer-right">
+          <button type="button" id="btn-task-cancel" class="btn btn-ghost">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar tarea</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>

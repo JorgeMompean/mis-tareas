@@ -1,0 +1,168 @@
+/* =========================================================
+   Responsive Breakpoints (100% Mobile & Tablet Ready)
+   ========================================================= */
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .mobile-only {
+    display: inline-flex;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: min(86vw, 340px);
+    z-index: 60;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.6);
+    z-index: 50;
+  }
+
+  .cat-edit-btn {
+    opacity: 1;
+  }
+
+  .hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 8px 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--topbar-height);
+  }
+
+  .topbar-center {
+    order: 3;
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .brand-subtitle {
+    display: none;
+  }
+
+  .hide-xs {
+    display: none;
+  }
+
+  #btn-new-task {
+    width: 36px;
+    padding: 0;
+  }
+
+  .auth-pill {
+    padding: 0 9px;
+    max-width: 120px;
+  }
+
+  .main-content {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .calendar-toolbar-bar:not(.has-pills) {
+    display: none;
+  }
+
+  .calendar-card {
+    position: relative;
+    padding: 8px;
+    gap: 8px;
+    border-radius: var(--radius-sm);
+  }
+
+  .calendar-custom-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  .cal-title-stack {
+    flex-direction: column;
+  }
+
+  .cal-month-label {
+    font-size: 1.15rem;
+  }
+
+  .cal-controls-group {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .cal-nav-group {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  .cal-view-switcher {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+
+  .cal-view-btn {
+    padding: 0 4px;
+    font-size: 0.76rem;
+    height: 30px;
+  }
+
+  .fc .fc-col-header-cell-cushion {
+    padding: 6px 2px;
+    font-size: 0.68rem;
+  }
+
+  .fc .fc-daygrid-day-number {
+    padding: 4px 5px;
+    font-size: 0.74rem;
+  }
+
+  .fc-event {
+    font-size: 0.7rem;
+    padding: 1px 3px;
+  }
+
+  .form-row.two-cols {
+    grid-template-columns: 1fr;
+  }
+
+  .modal {
+    padding: 6px;
+  }
+
+  .modal-body {
+    padding: 14px;
+  }
+
+  .icon-select-dropdown {
+    left: 0;
+    right: 0;
+    width: 100%;
+    max-width: none;
+  }
+}
