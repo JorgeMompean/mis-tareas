@@ -80,6 +80,10 @@
   min-width: 140px;
 }
 
+.mobile-search-toggle {
+  display: none;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -143,6 +147,10 @@
 .search-box input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.search-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
 }
 
 #btn-clear-search {
@@ -223,6 +231,10 @@
   line-height: 1;
   transition: all 0.15s;
   flex-shrink: 0;
+}
+
+.icon-btn#btn-close-sidebar {
+  padding-bottom: 5px;
 }
 
 .icon-btn:hover {

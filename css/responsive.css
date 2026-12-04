@@ -45,29 +45,128 @@
 
 @media (max-width: 640px) {
   .topbar {
-    padding: 8px 10px;
-    gap: 8px;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "brand actions"
+      "search search";
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 0;
+    padding: 9px 10px;
     height: auto;
-    min-height: var(--topbar-height);
+    min-height: 58px;
   }
 
-  .topbar-center {
-    order: 2;
-    flex: 1 1 100%;
-    max-width: none;
+  .topbar-left {
+    grid-area: brand;
+    min-width: 0;
+    gap: 7px;
   }
 
   .topbar-right {
-    order: 3;
-    flex: 1 1 100%;
-    flex-wrap: nowrap;
-    justify-content: space-between;
+    grid-area: actions;
+    justify-content: flex-end;
+    gap: 3px;
+    min-width: 0;
   }
 
-  #btn-install-app {
-    width: 36px;
+  .topbar-center {
+    grid-area: search;
+    max-width: none;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    max-height: 0;
+    margin-top: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-5px);
+    transition:
+      max-height 260ms ease,
+      margin-top 260ms ease,
+      opacity 180ms ease,
+      transform 260ms ease,
+      visibility 0s linear 260ms;
+    pointer-events: none;
+  }
+
+  .topbar.search-open .topbar-center {
+    max-height: 48px;
+    margin-top: 8px;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition:
+      max-height 260ms ease,
+      margin-top 260ms ease,
+      opacity 180ms ease,
+      transform 260ms ease,
+      visibility 0s;
+    pointer-events: auto;
+  }
+
+  .topbar.search-open #btn-toggle-search {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .mobile-search-toggle {
+    display: inline-flex;
+  }
+
+  .topbar .icon-btn,
+  .topbar .auth-pill,
+  .topbar .notification-test-btn {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
     padding: 0;
+    justify-content: center;
+    border-radius: 9px;
+  }
+
+  .topbar .notification-test-btn span,
+  .topbar #btn-new-task span {
+    display: none;
+  }
+
+  .topbar #btn-new-task {
+    width: 30px;
+    min-width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 9px;
+  }
+
+  .topbar .auth-pill {
+    max-width: 30px;
+  }
+
+  .topbar .auth-pill #auth-label {
+    display: none;
+  }
+
+  .topbar .sync-dot {
+    width: 9px;
+    height: 9px;
+  }
+
+  .brand {
+    gap: 5px;
+    min-width: 0;
+  }
+
+  .brand-logo {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-text h1 {
+    font-size: 0.94rem;
+    white-space: nowrap;
   }
 
   .brand-subtitle {
@@ -76,16 +175,6 @@
 
   .hide-xs {
     display: none;
-  }
-
-  #btn-new-task {
-    width: 36px;
-    padding: 0;
-  }
-
-  .auth-pill {
-    padding: 0 9px;
-    max-width: 120px;
   }
 
   .main-content {
@@ -176,5 +265,12 @@
     right: 0;
     width: 100%;
     max-width: none;
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  .topbar-center,
+  .topbar.search-open .topbar-center {
+    transition: none;
   }
 }

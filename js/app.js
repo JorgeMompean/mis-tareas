@@ -36,7 +36,10 @@ function getDomRefs() {
   footerYear: document.getElementById('footer-year'),
   appLoader: document.getElementById('app-loader'),
   btnInstallApp: document.getElementById('btn-install-app'),
+  topbar: document.querySelector('.topbar'),
+  btnToggleSearch: document.getElementById('btn-toggle-search'),
   btnEnableNotifications: document.getElementById('btn-enable-notifications'),
+  btnTestNotification: document.getElementById('btn-test-notification'),
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   btnCloseSidebar: document.getElementById('btn-close-sidebar'),
   sidebar: document.getElementById('sidebar'),
@@ -332,6 +335,38 @@ async function enableDailySummary() {
   } catch (err) {
     console.error('No se pudo activar el resumen diario:', err);
     showToast('No se pudo activar el resumen: ' + err.message, 'error');
+  }
+}
+
+async function testNotification() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+    showToast('Este navegador no admite notificaciones web.', 'info');
+    return;
+  }
+
+  try {
+    const permission =
+      Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+    if (permission !== 'granted') {
+      showToast('Permite las notificaciones en los ajustes del sitio para probarlas.', 'info');
+      return;
+    }
+
+    const registration = await navigator.serviceWorker.ready;
+    await registration.showNotification('Notificación de prueba', {
+      body: '¡Funciona! Mis Tareas puede mostrar notificaciones en este dispositivo.',
+      icon: new URL('./assets/icons/icon-192.png', window.location.href).href,
+      badge: new URL('./assets/icons/icon-192.png', window.location.href).href,
+      tag: `test-${Date.now()}`,
+      data: { url: window.location.href },
+      vibrate: [100, 50, 100],
+    });
+    showToast('Notificación de prueba enviada.', 'success');
+  } catch (err) {
+    console.error('No se pudo mostrar la notificación de prueba:', err);
+    showToast('No se pudo mostrar la notificación: ' + err.message, 'error');
   }
 }
 
@@ -1528,6 +1563,24 @@ function bindEvents() {
     dom.btnInstallApp.classList.remove('hidden');
   }
   dom.btnEnableNotifications.addEventListener('click', enableDailySummary);
+  dom.btnTestNotification.addEventListener('click', testNotification);
+  dom.btnTestNotification.classList.toggle(
+    'hidden',
+    !('Notification' in window) || !('serviceWorker' in navigator)
+  );
+  dom.btnToggleSearch.addEventListener('click', () => {
+    const isOpen = dom.topbar.classList.toggle('search-open');
+    dom.btnToggleSearch.setAttribute('aria-expanded', String(isOpen));
+    dom.btnToggleSearch.setAttribute(
+      'aria-label',
+      isOpen ? 'Cerrar búsqueda' : 'Abrir búsqueda'
+    );
+    if (isOpen) {
+      requestAnimationFrame(() => dom.searchInput.focus());
+    } else {
+      dom.btnToggleSearch.focus();
+    }
+  });
   void updateNotificationButton();
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -1560,6 +1613,13 @@ function bindEvents() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      if (dom.topbar.classList.contains('search-open')) {
+        dom.topbar.classList.remove('search-open');
+        dom.btnToggleSearch.setAttribute('aria-expanded', 'false');
+        dom.btnToggleSearch.setAttribute('aria-label', 'Abrir búsqueda');
+        dom.btnToggleSearch.focus();
+        return;
+      }
       if (!dom.confirmModal.classList.contains('hidden')) {
         closeConfirmModal(false);
         return;
@@ -1873,6 +1933,12 @@ function bindEvents() {
 }
 
 async function bootstrap() {
+  const loaderWatchdog = window.setTimeout(() => {
+    window.showAppLoaderError?.(
+      'La carga está tardando más de lo normal. Comprueba la conexión y vuelve a intentarlo.'
+    );
+  }, 15000);
+
   try {
     await loadPartials();
     dom = getDomRefs();
@@ -1897,8 +1963,10 @@ async function bootstrap() {
     syncBackgroundTaskSnapshot();
     await handleNotificationLaunch();
     await waitForWindowLoad();
+    window.clearTimeout(loaderWatchdog);
     dom.appLoader.classList.add('hidden');
   } catch (err) {
+    window.clearTimeout(loaderWatchdog);
     console.error('No se pudo iniciar Mis Tareas:', err);
     window.showAppLoaderError?.('No se pudo cargar la aplicación. Comprueba la conexión e inténtalo de nuevo.');
   }
@@ -1982,8 +2050,11 @@ bootstrap();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((error) => {
-      console.error('No se pudo registrar el service worker:', error);
-    });
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((registration) => registration.update())
+      .catch((error) => {
+        console.error('No se pudo actualizar el service worker:', error);
+      });
   });
 }

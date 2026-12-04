@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mis-tareas-shell-v1';
+const CACHE_NAME = 'mis-tareas-shell-v2';
 const DAILY_SYNC_TAG = 'daily-task-summary';
 const DISMISSED_NOTIFICATIONS_URL = new URL(
   'background/dismissed-notifications.json',
