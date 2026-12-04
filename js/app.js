@@ -26,9 +26,11 @@ let dom = {};
 function getDomRefs() {
   return {
   headerDateLabel: document.getElementById('header-date-label'),
+  footerYear: document.getElementById('footer-year'),
   btnToggleSidebar: document.getElementById('btn-toggle-sidebar'),
   btnCloseSidebar: document.getElementById('btn-close-sidebar'),
   sidebar: document.getElementById('sidebar'),
+  workspace: document.querySelector('.workspace'),
   sidebarBackdrop: document.getElementById('sidebar-backdrop'),
   searchInput: document.getElementById('search-input'),
   btnClearSearch: document.getElementById('btn-clear-search'),
@@ -193,12 +195,33 @@ function openSidebar() {
   dom.sidebar.classList.add('open');
   dom.sidebarBackdrop.classList.remove('hidden');
   dom.btnToggleSidebar.setAttribute('aria-expanded', 'true');
+  dom.btnToggleSidebar.setAttribute('aria-label', 'Cerrar panel de categorías y filtros');
 }
 
 function closeSidebar() {
+  if (window.innerWidth > 960) return;
   dom.sidebar.classList.remove('open');
   dom.sidebarBackdrop.classList.add('hidden');
   dom.btnToggleSidebar.setAttribute('aria-expanded', 'false');
+  dom.btnToggleSidebar.setAttribute('aria-label', 'Abrir panel de categorías y filtros');
+}
+
+function toggleSidebar() {
+  if (window.innerWidth <= 960) {
+    if (dom.sidebar.classList.contains('open')) {
+      closeSidebar();
+    } else {
+      openSidebar();
+    }
+    return;
+  }
+
+  const isCollapsed = dom.workspace.classList.toggle('sidebar-collapsed');
+  dom.btnToggleSidebar.setAttribute('aria-expanded', String(!isCollapsed));
+  dom.btnToggleSidebar.setAttribute(
+    'aria-label',
+    isCollapsed ? 'Mostrar panel de categorías y filtros' : 'Ocultar panel de categorías y filtros'
+  );
 }
 
 function applyTheme(theme) {
@@ -258,7 +281,8 @@ function renderCounts() {
 
 function renderCategoriesTree() {
   dom.categoriesTree.innerHTML = '';
-  const hasCatFilter = Boolean(store.filters.categoryId);
+  const categoryFilters = store.filters.categoryFilters;
+  const hasCatFilter = categoryFilters.length > 0;
   dom.btnClearCatFilter.classList.toggle('hidden', !hasCatFilter);
 
   if (store.categories.length === 0) {
@@ -278,7 +302,9 @@ function renderCategoriesTree() {
 
     const subcats = cat.subcategories || [];
     const isExpanded = expandedCategories.has(cat.id);
-    const isCatSelected = store.filters.categoryId === cat.id && !store.filters.subcategoryId;
+    const isCatSelected = categoryFilters.some(
+      (filter) => filter.categoryId === cat.id && !filter.subcategoryId
+    );
     const catCount = store.tasks.filter((t) => t.categoryId === cat.id).length;
 
     const row = document.createElement('div');
@@ -327,12 +353,14 @@ function renderCategoriesTree() {
 
     row.append(expandBtn, dot, icon, name, count, editBtn);
     row.addEventListener('click', () => {
-      if (isCatSelected) {
-        store.setFilter({ categoryId: null, subcategoryId: null });
-      } else {
+      const nextFilters = categoryFilters.filter(
+        (filter) => !(filter.categoryId === cat.id && !filter.subcategoryId)
+      );
+      if (!isCatSelected) {
         expandedCategories.add(cat.id);
-        store.setFilter({ categoryId: cat.id, subcategoryId: null });
+        nextFilters.push({ categoryId: cat.id, subcategoryId: null });
       }
+      store.setFilter({ categoryFilters: nextFilters });
       if (window.innerWidth <= 960) closeSidebar();
     });
 
@@ -344,8 +372,9 @@ function renderCategoriesTree() {
 
       for (const sub of subcats) {
         const subLi = document.createElement('li');
-        const isSubSelected =
-          store.filters.categoryId === cat.id && store.filters.subcategoryId === sub.id;
+        const isSubSelected = categoryFilters.some(
+          (filter) => filter.categoryId === cat.id && filter.subcategoryId === sub.id
+        );
         subLi.className = `subcat-row${isSubSelected ? ' active' : ''}`;
 
         const subDot = document.createElement('span');
@@ -376,11 +405,13 @@ function renderCategoriesTree() {
         subLi.append(subDot, subName, subCount, subEditBtn);
         subLi.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (isSubSelected) {
-            store.setFilter({ categoryId: null, subcategoryId: null });
-          } else {
-            store.setFilter({ categoryId: cat.id, subcategoryId: sub.id });
+          const nextFilters = categoryFilters.filter(
+            (filter) => !(filter.categoryId === cat.id && filter.subcategoryId === sub.id)
+          );
+          if (!isSubSelected) {
+            nextFilters.push({ categoryId: cat.id, subcategoryId: sub.id });
           }
+          store.setFilter({ categoryFilters: nextFilters });
           if (window.innerWidth <= 960) closeSidebar();
         });
 
@@ -412,13 +443,19 @@ function renderActiveFilterPills() {
     });
   }
 
-  if (store.filters.categoryId) {
-    const cat = store.getCategoryById(store.filters.categoryId);
-    const sub = store.getSubcategoryById(store.filters.categoryId, store.filters.subcategoryId);
+  for (const filter of store.filters.categoryFilters) {
+    const cat = store.getCategoryById(filter.categoryId);
+    const sub = store.getSubcategoryById(filter.categoryId, filter.subcategoryId);
     if (cat) {
       pills.push({
         label: sub ? `${cat.name} / ${sub.name}` : cat.name,
-        clear: () => store.setFilter({ categoryId: null, subcategoryId: null }),
+        clear: () => store.setFilter({
+          categoryFilters: store.filters.categoryFilters.filter(
+            (current) =>
+              current.categoryId !== filter.categoryId ||
+              current.subcategoryId !== filter.subcategoryId
+          ),
+        }),
       });
     }
   }
@@ -776,8 +813,9 @@ function openTaskModal({ taskId = null, startDate = null, endDate = null, allDay
   dom.taskPriority.value = 'medium';
   dom.taskStatus.value = 'pending';
 
-  const defaultCat = store.filters.categoryId || store.categories[0]?.id || '';
-  const defaultSub = store.filters.subcategoryId || '';
+  const selectedCategoryFilter = store.filters.categoryFilters[0];
+  const defaultCat = selectedCategoryFilter?.categoryId || store.categories[0]?.id || '';
+  const defaultSub = selectedCategoryFilter?.subcategoryId || '';
   populateTaskCategorySelect(defaultCat, defaultSub);
 
   const today = getTodayISO();
@@ -1241,6 +1279,8 @@ function openAuthModal() {
    Inicialización y Eventos DOM
    ========================================================= */
 function bindEvents() {
+  dom.footerYear.textContent = String(new Date().getFullYear());
+
   // Fecha en header
   const formattedToday = new Intl.DateTimeFormat('es-ES', {
     weekday: 'long',
@@ -1249,10 +1289,22 @@ function bindEvents() {
   }).format(new Date());
   dom.headerDateLabel.textContent = formattedToday;
 
-  // Mobile sidebar drawer
-  dom.btnToggleSidebar.addEventListener('click', openSidebar);
+  const isMobile = window.innerWidth <= 960;
+  dom.btnToggleSidebar.setAttribute('aria-expanded', String(!isMobile));
+  dom.btnToggleSidebar.setAttribute(
+    'aria-label',
+    isMobile ? 'Abrir panel de categorías y filtros' : 'Ocultar panel de categorías y filtros'
+  );
+
+  // Sidebar drawer on smaller screens and collapsible panel on desktop
+  dom.btnToggleSidebar.addEventListener('click', toggleSidebar);
   dom.btnCloseSidebar.addEventListener('click', closeSidebar);
   dom.sidebarBackdrop.addEventListener('click', closeSidebar);
+  dom.sidebar.addEventListener('transitionend', (event) => {
+    if (event.target === dom.sidebar && event.propertyName === 'flex-basis') {
+      calendarCtrl?.updateSize();
+    }
+  });
 
   // Cerrar modales por overlay o botón data-close-modal
   document.querySelectorAll('[data-close-modal]').forEach((el) => {
@@ -1294,7 +1346,7 @@ function bindEvents() {
   });
 
   dom.btnClearCatFilter.addEventListener('click', () => {
-    store.setFilter({ categoryId: null, subcategoryId: null });
+    store.setFilter({ categoryFilters: [] });
   });
 
   dom.priorityFilter.addEventListener('change', () => {
@@ -1605,3 +1657,11 @@ async function bootstrap() {
 }
 
 bootstrap();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((error) => {
+      console.error('No se pudo registrar el service worker:', error);
+    });
+  });
+}

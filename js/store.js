@@ -118,8 +118,7 @@ class TaskStore {
     this.tasks = [];
     this.filters = {
       quick: 'all', // 'all' | 'today' | 'active' | 'overdue' | 'completed'
-      categoryId: null,
-      subcategoryId: null,
+      categoryFilters: [],
       priority: 'all',
       search: '',
     };
@@ -292,8 +291,14 @@ class TaskStore {
         if (this.filters.quick === 'overdue' && !isTaskOverdue(t, today)) return false;
         if (this.filters.quick === 'completed' && t.status !== 'completed') return false;
 
-        if (this.filters.categoryId && t.categoryId !== this.filters.categoryId) return false;
-        if (this.filters.subcategoryId && t.subcategoryId !== this.filters.subcategoryId) return false;
+        if (
+          this.filters.categoryFilters.length > 0 &&
+          !this.filters.categoryFilters.some(
+            (filter) =>
+              t.categoryId === filter.categoryId &&
+              (!filter.subcategoryId || t.subcategoryId === filter.subcategoryId)
+          )
+        ) return false;
         if (this.filters.priority !== 'all' && t.priority !== this.filters.priority) return false;
 
         if (q) {
@@ -413,11 +418,9 @@ class TaskStore {
   }
 
   async deleteCategory(catId) {
-    // Limpiar filtro si estaba seleccionado
-    if (this.filters.categoryId === catId) {
-      this.filters.categoryId = null;
-      this.filters.subcategoryId = null;
-    }
+    this.filters.categoryFilters = this.filters.categoryFilters.filter(
+      (filter) => filter.categoryId !== catId
+    );
 
     if (this._isCloudActive()) {
       const { doc, deleteDoc } = this._fb.firestoreMod;

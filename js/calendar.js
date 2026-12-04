@@ -11,6 +11,7 @@ export class CalendarController {
     this.store = store;
     this.callbacks = callbacks;
     this.calendar = null;
+    this.observedWidth = null;
   }
 
   init() {
@@ -117,6 +118,16 @@ export class CalendarController {
     this.calendar.render();
     this._bindCustomHeaderControls();
 
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(([entry]) => {
+        const width = entry.contentRect.width;
+        if (width === this.observedWidth) return;
+        this.observedWidth = width;
+        this.updateSize();
+      });
+      this.resizeObserver.observe(this.containerEl);
+    }
+
     window.addEventListener('resize', () => {
       if (!this.calendar) return;
       const mobileNow = window.innerWidth <= 640;
@@ -198,6 +209,10 @@ export class CalendarController {
 
     this.calendar.removeAllEvents();
     this.calendar.addEventSource(events);
+  }
+
+  updateSize() {
+    this.calendar?.updateSize();
   }
 
   gotoDate(dateStr) {

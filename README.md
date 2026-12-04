@@ -21,6 +21,17 @@ python3 -m http.server 8080
 
 Luego abre `http://localhost:8080`.
 
+## Instalar como aplicación (PWA)
+
+La aplicación incluye un manifiesto y un service worker para poder instalarla y abrirla en una ventana independiente. GitHub Pages debe estar publicado por HTTPS (la URL `https://jorgemompean.github.io/mis-tareas/` ya cumple este requisito).
+
+1. Publica los cambios en la rama y carpeta configuradas en **Settings -> Pages** y espera a que termine el despliegue.
+2. En Chrome de Android, abre la web publicada, espera a que cargue y abre el menú **⋮**.
+3. Pulsa **Instalar aplicación** o **Añadir a pantalla de inicio** y confirma.
+4. Abre **Mis Tareas** desde el icono instalado para usarla sin la barra del navegador.
+
+El service worker guarda los archivos de la aplicación para que pueda abrirse sin conexión; la sincronización con Firebase sí necesita Internet. Cuando publiques cambios, la aplicación instalada descargará los recursos nuevos al volver a abrirla con conexión.
+
 ## Conectar Firebase y desplegar en GitHub Pages
 
 1. En [Firebase Console](https://console.firebase.google.com/), crea o abre tu proyecto y registra una **App Web**.
