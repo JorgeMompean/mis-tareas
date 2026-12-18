@@ -1,0 +1,19 @@
+# Dependencias y salidas de build (si se añaden en el futuro)
+node_modules/
+dist/
+
+# Secretos y configuración local
+.env
+.env.*
+!.env.example
+.firebase/
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/
+.idea/
+
+# Registros
+*.log

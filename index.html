@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="Mis Tareas: organiza tus tareas en un calendario con categorías, prioridades y sincronización en la nube."
+  />
   <meta name="theme-color" content="#0b0f19" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -41,6 +45,25 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
+
+  <!-- El SDK de Firebase se importa dinámicamente desde gstatic (js/store.js):
+       abrir la conexión cuanto antes ahorra el handshake en el arranque. -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+
+  <!-- Precarga del grafo de módulos de la app para evitar la cascada de
+       peticiones import a import al llegar al <script type="module">. -->
+  <link rel="modulepreload" href="./js/app.js" />
+  <link rel="modulepreload" href="./js/store.js" />
+  <link rel="modulepreload" href="./js/calendar.js" />
+  <link rel="modulepreload" href="./js/partials-loader.js" />
+  <link rel="modulepreload" href="./js/icons.js" />
+  <link rel="modulepreload" href="./js/date-utils.js" />
+  <link rel="modulepreload" href="./js/firebase-config.js" />
+
+  <!-- FullCalendar (282 KB) ya no bloquea el parseo como <script> clásico:
+       se descarga en paralelo y js/calendar.js lo inyecta al inicializar. -->
+  <link rel="preload" as="script" href="./vendor/fullcalendar/index.global.min.js" />
+  <link rel="preload" as="script" href="./vendor/fullcalendar/es.global.min.js" />
 
   <!-- Hojas de estilo modulares -->
   <link rel="stylesheet" href="./css/tokens.css" />
@@ -104,10 +127,7 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- FullCalendar Global Bundle -->
-  <script src="./vendor/fullcalendar/index.global.min.js"></script>
-  <script src="./vendor/fullcalendar/es.global.min.js"></script>
-  <!-- App Entry Point -->
+  <!-- App Entry Point (FullCalendar se carga de forma diferida desde js/calendar.js) -->
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

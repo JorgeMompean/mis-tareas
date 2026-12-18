@@ -2,6 +2,52 @@ import { inclusiveToFcRange, fcRangeToInclusive } from './date-utils.js';
 import { createCategoryIconNode } from './icons.js';
 
 /**
+ * FullCalendar se inyecta de forma diferida al inicializar el calendario,
+ * en vez de bloquear el parseo de index.html con dos <script> clásicos
+ * (282 KB). index.html los precarga con <link rel="preload" as="script">
+ * para que la descarga vaya en paralelo con el resto del arranque, y el
+ * service worker los precachea, así que también funciona sin conexión.
+ */
+const FULLCALENDAR_SCRIPTS = [
+  new URL('../vendor/fullcalendar/index.global.min.js', import.meta.url).href,
+  new URL('../vendor/fullcalendar/es.global.min.js', import.meta.url).href,
+];
+
+let fullCalendarPromise = null;
+
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`No se pudo cargar ${src}.`));
+    document.head.appendChild(script);
+  });
+}
+
+function loadFullCalendar() {
+  if (window.FullCalendar) return Promise.resolve();
+  if (!fullCalendarPromise) {
+    fullCalendarPromise = (async () => {
+      // En serie: el locale 'es' se registra sobre el bundle principal.
+      for (const src of FULLCALENDAR_SCRIPTS) {
+        await loadScript(src);
+      }
+      if (!window.FullCalendar) {
+        throw new Error(
+          'No se pudo cargar FullCalendar. Verifica vendor/fullcalendar/index.global.min.js.'
+        );
+      }
+    })().catch((error) => {
+      // Permitir reintentar en una próxima inicialización.
+      fullCalendarPromise = null;
+      throw error;
+    });
+  }
+  return fullCalendarPromise;
+}
+
+/**
  * Envuelve FullCalendar para mantenerlo sincronizado con el Store
  * y gestionar la vista responsive en móvil/escritorio.
  */
@@ -14,10 +60,8 @@ export class CalendarController {
     this.observedWidth = null;
   }
 
-  init() {
-    if (!window.FullCalendar) {
-      throw new Error('No se pudo cargar FullCalendar. Verifica vendor/fullcalendar/index.global.min.js.');
-    }
+  async init() {
+    await loadFullCalendar();
 
     const isMobile = window.innerWidth <= 640;
 

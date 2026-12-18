@@ -36,11 +36,17 @@ const APP_SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) =>
-        cache.addAll(APP_SHELL.map((path) => new URL(path, self.registration.scope)))
+    caches.open(CACHE_NAME).then((cache) =>
+      cache.addAll(
+        APP_SHELL.map(
+          (path) =>
+            // 'reload' salta la caché HTTP: al instalar una versión nueva del
+            // SW se precachea el contenido actual del servidor, no una copia
+            // antigua que el navegador tuviera guardada.
+            new Request(new URL(path, self.registration.scope), { cache: 'reload' })
+        )
       )
+    )
   );
   self.skipWaiting();
 });
@@ -158,39 +164,76 @@ self.addEventListener('periodicsync', (event) => {
   }
 });
 
+const STATIC_ASSET_PATTERN = /\.(?:html|css|js|json|png|jpe?g|svg|webp|ico|woff2?)$/;
+
+async function putInCache(cache, request, response) {
+  if (!response.ok || response.type !== 'basic') return;
+  try {
+    await cache.put(request, response.clone());
+  } catch (error) {
+    console.error('No se pudo guardar un recurso para uso sin conexión:', error);
+  }
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  // Los JSON sintéticos de background/ (snapshot de tareas, notificaciones
+  // descartadas) los gestiona el propio SW: nunca servirlos desde la
+  // estrategia de estáticos.
+  if (url.pathname.includes('/background/')) return;
 
-  event.respondWith(
-    (async () => {
-      const cache = await caches.open(CACHE_NAME);
-      let response;
-
-      try {
-        response = await fetch(request);
-      } catch (error) {
-        const cached = await cache.match(request);
-        if (cached) return cached;
-
-        if (request.mode === 'navigate') {
-          const appShell = await cache.match(new URL('index.html', self.registration.scope));
-          if (appShell) return appShell;
-        }
-
-        throw error;
-      }
-
-      if (response.ok && response.type === 'basic') {
+  // Navegaciones: red primero para entrar siempre con el index.html actual,
+  // con la shell precacheada como respaldo sin conexión.
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
         try {
-          await cache.put(request, response.clone());
+          const response = await fetch(request);
+          await putInCache(cache, request, response);
+          return response;
         } catch (error) {
-          console.error('No se pudo guardar un recurso para uso sin conexión:', error);
+          const cached =
+            (await cache.match(request, { ignoreSearch: true })) ||
+            (await cache.match(new URL('index.html', self.registration.scope)));
+          if (cached) return cached;
+          throw error;
         }
-      }
-      return response;
-    })()
-  );
+      })()
+    );
+    return;
+  }
+
+  // Resto de estáticos de la shell (CSS, JS, parciales, vendor, iconos):
+  // stale-while-revalidate. Se sirve al instante desde caché y se revalida
+  // en segundo plano, así la app arranca sin esperar a la red y cualquier
+  // despliegue nuevo queda recogido para la siguiente carga aunque nadie
+  // suba CACHE_NAME a mano.
+  if (STATIC_ASSET_PATTERN.test(url.pathname)) {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_NAME);
+        const cached = await cache.match(request);
+        const network = fetch(request)
+          .then(async (response) => {
+            await putInCache(cache, request, response);
+            return response;
+          })
+          .catch((error) => {
+            if (cached) return cached;
+            throw error;
+          });
+
+        if (cached) {
+          event.waitUntil(network.catch(() => {}));
+          return cached;
+        }
+        return network;
+      })()
+    );
+  }
 });
 
 async function wasDismissedRecently(tag) {
