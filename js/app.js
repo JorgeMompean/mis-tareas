@@ -1919,7 +1919,7 @@ async function bootstrap() {
       },
     });
 
-    calendarCtrl.init();
+    await calendarCtrl.init();
     store.subscribe(() => renderAll());
     await store.init();
     syncBackgroundTaskSnapshot();
